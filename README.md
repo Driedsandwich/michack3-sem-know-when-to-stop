@@ -1,31 +1,67 @@
-# HCCI SEM の画素分類と逐次取得
+# Eutectic carbide segmentation and sequential SEM acquisition
 
-配布の 1024 × 1024 の登録済み中央クロップで共晶炭化物を分類し、面積の割合と取得の判断を試料単位の外部検証で評価する。設定は Git の最初のコミットに固定した。実行時に作業ツリーの設定を凍結コミットとバイト単位で照合する。[config_frozen.json](config_frozen.json)
+- Random forest (RF) fusion of high-dwell BSE and SE reached **5.76 pp** all-ROI area MAE, compared with **20.06 pp** for the starter's fitted threshold on low BSE and **14.26 pp** for the training-set mean. <!-- csv mae_all_pp/rf_high_pair mae_all_pp/starter_low mae_all_pp/training_mean -->
+- The sequential RF at cap **0.75** reached the same **5.76 pp** at the reported precision, for about **67%** of the cost of always using fusion. <!-- csv upgrade_fraction_cap/rf_sequential/0.75 mae_all_pp/rf_sequential/0.75 cost_pct_of_fusion/rf_sequential/0.75 -->
+- The acceptance signal failed on held-out specimens at that cap. **4** of the **5** accepted regions exceeded the **5 pp** error tolerance. <!-- csv n_wrong/rf_sequential/0.75 n_accepted/rf_sequential/0.75 tolerance_pp -->
 
-## データと帰属
+We classify eutectic carbide on registered 1024 × 1024 central crops from scanning electron microscopy (SEM) and evaluate the estimated area fraction and acquisition decisions by holding out entire specimens. BSE and SE denote backscattered and secondary electron imaging, respectively. See the [frozen configuration](config_frozen.json), [result table](results/metric_summary.csv) and [figure sources](figures/SOURCES.md).
 
-- HCCI SEM v1、Zenodo 21931379、2026 年。著者は Björn-Ivo Bachmann、Marie Stiefel、Martin Müller、Frank Thomas Mücklich。データキュレーターは Darius Weidner。配布 starter が選定した 48 像と 12 領域を使い、登録済み中央クロップ上で共晶炭化物を二値化した第 1 段の処理済みデータを読み取る。データのライセンスは CC BY 4.0。 [Zenodo](https://doi.org/10.5281/zenodo.21931379) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
-- MicHack3 challenge contributors の **Know when to stop: reliable SEM measurement challenge starter** を使用。コミットは `9521d94c5ecef9b7bf823643dae11a317b577593`。データの読み込み、Replay、閾値、品質の門、費用一致の無作為対照に starter の実装を再利用した。スターターのライセンスは MIT。 [配布リポジトリ](https://github.com/DL4EM/michack3-reliable-sem/tree/9521d94c5ecef9b7bf823643dae11a317b577593) · [LICENSE](LICENSE)
+## Pre-hackathon work and attribution
 
-## 実行
+- The participant used no work of their own from before the hackathon. We reused the MicHack3 challenge starter's data loading, Replay, fitted threshold, quality gate and cost-matched random control. The starter, *Know when to stop: reliable SEM measurement challenge starter*, is MIT-licensed and was pinned to commit `9521d94`. [Pinned starter](https://github.com/DL4EM/michack3-reliable-sem/tree/9521d94c5ecef9b7bf823643dae11a317b577593) · [MIT license](LICENSE)
+- The data are HCCI SEM v1, Zenodo 21931379 (2026), by Björn-Ivo Bachmann, Marie Stiefel, Martin Müller and Frank Thomas Mücklich, with Darius Weidner as data curator. We used the starter's selected 48 images from 12 regions and the binary eutectic carbide references on their registered central crops. The data are licensed CC BY 4.0. [Dataset](https://doi.org/10.5281/zenodo.21931379) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- The RF uses multiscale feature types inspired by WEKA Trainable Segmentation.
+- We used AI assistance for code and writing. The participant chose the challenge, froze the configuration and checked the results.
 
-リポジトリのルートから実行する。再現時の Python とライブラリ版は `results/run_metadata.json` で確認できる。
+## Data and execution
+
+Obtain the selected public data using the command in the pinned starter README. Its downloader checks the registered image sets and shared references, then applies the standard central crop during preprocessing. The default output is `data/processed` in the starter checkout. [Starter README](https://github.com/DL4EM/michack3-reliable-sem/blob/9521d94c5ecef9b7bf823643dae11a317b577593/README.md#public-data)
+
+```sh
+git clone https://github.com/DL4EM/michack3-reliable-sem.git
+cd michack3-reliable-sem
+git checkout --detach 9521d94c5ecef9b7bf823643dae11a317b577593
+python -m pip install -r requirements.txt
+python scripts/download_data.py
+```
+
+For an existing source archive, the starter README gives `python scripts/download_data.py --archive '/path/to/HCCI Dataset .zip'`. To repeat preprocessing from the downloaded raw files, run `python scripts/download_data.py --prepare-only` in the starter checkout. [Starter data guide](https://github.com/DL4EM/michack3-reliable-sem/blob/9521d94c5ecef9b7bf823643dae11a317b577593/data/README.md)
+
+Set `DATA` to the resulting processed directory and run the following from this repository's root. The reported Python and library versions are in [run metadata](results/run_metadata.json).
 
 ```sh
 python -m pip install -e '.[test]'
-DATA=/home/kichi/codexq/out/x267_rsem_01_repro.files/data/processed
+DATA=path/to/processed
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m rf_sem.evaluate --data "$DATA" --output ../results --jobs 4
-OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 SEM_TEST_DATA="$DATA" python -m pytest -q
 ```
 
-`SEM_TEST_DATA` を指定すると、実データでも外した試料の参照をメモリ上で乱数に置き換え、全 3 折を再学習・再実行する。各組の盲検 CSV をバイト単位、二値マスクを画素単位で照合する。大きな計算を伴うため、日常の試験では環境変数の指定を省略できる。
+The data-free tests and the numerical checks for this README and the summary draft can be run independently of the benchmark.
 
-## 実験と出力
+```sh
+python -m pytest -q -m 'not real_data'
+python tools/check_numbers.py
+```
 
-- 一つの RF を低 BSE・高 BSE・高 SE で共有する。像ごとに 1・99 パーセンタイルで正規化し、4 尺度のフィルタと像の種類の特徴で画素を分類する。訓練は像ごとに 4,096 画素を一様に抜き取り、推論は全画素で行う。
-- 試料を外すたび、学習側の 2 試料を交互に外して受け入れ線を決める。許容誤差は 5 ポイント。低像には木ごとの面積率の標準偏差を使い、取り足し後は各高像の木の標準偏差と高像間の面積率差の最大値を使う。学習側の検証で誤った受け入れが一件もない範囲で、最も広く受け入れられる線を選ぶ。
-- 逐次方策は領域 ID 順に低 BSE を取得し、その場で受け入れるか、残り枠があれば高 BSE と高 SE を取得する。高 2 像の画素確率を平均して二値化し、更新した信頼の印で受け入れか保留を決める。一つの領域の判断が済んでから次に進む。
-- 配布の品質の門は低像を全領域で先に取得し、高 BSE を優先順に割り当てる。RF の無作為対照は逐次方策の実際の高 2 像支出に、配布の無作為対照は配布の門の高 BSE 支出に一致させる。無作為対照は比較用に全体から追加取得対象を選ぶ。高 2 像の取得と高 BSE だけの取得は同じ枠割合でも費用が異なる。
-- `blind_decisions.csv` は評価用参照を開く前に書き出す。方策、領域、面積率、マスクのハッシュ、判断、取得順、費用を記録する。`cost_proxy_prefix_roi_order` は領域順の帳簿上の累計で、配布のバッチ方式では時系列と異なる。`roi_scores.csv` は参照との比較を追記した表。
-- `per_seed_metrics.csv` は折・種ごとの結果、`metric_summary.csv` は全方策の要約。無作為対照は種 0–19 の中央値と最小・最大を記録する。試料平均は試料を等重みにする。受け入れ件数が 0 の条件付き指標と学習平均の IoU は空欄。
-- 費用は `dwell (µs) × 登録クロップの画素数` を取得ごとに足す。実際の撮像時間や線量とは別の代理指標。低 BSE の 0.3/0.5 µs、高像の 10 µs をメタデータから使う。 [配布の評価仕様](https://github.com/DL4EM/michack3-reliable-sem/blob/9521d94c5ecef9b7bf823643dae11a317b577593/docs/evaluation.md)
+## Freeze and blind protocol
+
+The configuration was frozen in `90be7e2` at **2026-12-15 18:34:35 UTC**. The implementation is `69f1aa4`, and the recorded results are in `fccfb8b`. A Git diff from the freeze to the packaged revision confirmed that `config_frozen.json` is unchanged. The evaluator also compares the working file byte for byte against the version in its creation commit.
+
+```sh
+git diff --exit-code 90be7e2 HEAD -- config_frozen.json
+```
+
+The reference-replacement test trains and runs the folds independently with the original references and with the held-out references replaced by random masks in memory. The second-stage real-data test found byte-identical blind decision CSVs and pixel-identical binary predictions across all three folds. The scoring references changed. To rerun the real-data test, use the processed dataset and the following command.
+
+```sh
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 SEM_TEST_DATA="$DATA" python -m pytest -q -m real_data
+```
+
+## Experiment and outputs
+
+- A single RF is shared across low BSE, high BSE and high SE. It uses per-image 1st and 99th percentile normalization, filters at four scales and features for view type. Training samples 4,096 pixels uniformly per image. Inference covers every pixel.
+- Within each outer fold, inner validation alternates holding out each of the two training specimens. The low-view risk is the standard deviation of tree-wise area fractions. The post-upgrade risk is the maximum of that statistic for each high view and the area-fraction difference between the high views. At each stage the cutoff accepts as many inner-validation regions as possible with zero errors above the **5 pp** tolerance. <!-- csv tolerance_pp -->
+- The sequential policy acquires low BSE in ROI ID order. It accepts the current estimate or, if a slot remains, acquires high BSE and high SE. It averages their pixel probabilities, thresholds the result and uses the updated risk to accept or hold. It resolves each ROI before moving to the next.
+- The starter quality gate acquires low BSE everywhere first and assigns high BSE in priority order. RF random upgrades match the sequential policy's realized high-pair spend. Starter random upgrades match the starter gate's realized high-BSE spend. Both controls select upgrade targets across the held-out specimen. A high pair and a single high BSE have different costs at the same cap.
+- The evaluator writes `blind_decisions.csv` before opening the outer references for scoring. The CSV records the policy, region, area fraction, mask hash, decision, acquisition order and cost. The `cost_proxy_prefix_roi_order` field accumulates spend in ROI order. The starter's batch acquisition has a different chronology. The scored output `roi_scores.csv` adds comparisons with the references.
+- [Per-seed metrics](results/per_seed_metrics.csv) contain fold and seed results. The [metric summary](results/metric_summary.csv) aggregates all policies. Random controls report the median and range over seeds 0–19. Specimen means have equal weight. Conditional metrics are blank when no predictions were accepted. The training-set mean has no segmentation IoU.
+- Replay cost sums the dwell time per pixel (µs) multiplied by the number of registered crop pixels for each acquisition. It uses metadata dwell times of 0.3 or 0.5 µs for low BSE and 10 µs for high views. Measured acquisition time and dose are outside the scope of this proxy. [Starter evaluation protocol](https://github.com/DL4EM/michack3-reliable-sem/blob/9521d94c5ecef9b7bf823643dae11a317b577593/docs/evaluation.md)

@@ -20,5 +20,5 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-This license applies to starter code and documentation only. The HCCI dataset
-is separately licensed CC BY 4.0 by its original creators; see data/README.md.
+This license applies to the code and documentation in this repository. The HCCI
+dataset is separately licensed CC BY 4.0 by its original creators. See README.md.

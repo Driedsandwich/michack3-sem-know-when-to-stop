@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "Please cite the original HCCI dataset when using these challenge data; see data/README.md."
+message: "Please cite the original HCCI dataset when using these challenge data. See the attribution section in README.md."
 title: "Know when to stop: reliable SEM measurement challenge starter"
 type: software
 authors:
