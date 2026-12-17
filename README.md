@@ -1,5 +1,9 @@
 # Eutectic carbide segmentation and sequential SEM acquisition
 
+Microscopy Hackathon 3 · Challenge 3.19 *Know when to stop: reliable SEM measurement* · single-participant team (online)
+
+**Submission:** [project summary (PDF, 2 pages)](docs/summary.pdf) · [video, about 2 minutes](https://youtu.be/TxVYCTQweBU) · [summary source](docs/summary.md)
+
 - Random forest (RF) fusion of high-dwell BSE and SE reached **5.76 pp** all-ROI area MAE, compared with **20.06 pp** for the starter's fitted threshold on low BSE and **14.26 pp** for the training-set mean. <!-- csv mae_all_pp/rf_high_pair mae_all_pp/starter_low mae_all_pp/training_mean -->
 - The sequential RF at cap **0.75** reached the same **5.76 pp** at the reported precision, for about **67%** of the cost of always using fusion. <!-- csv upgrade_fraction_cap/rf_sequential/0.75 mae_all_pp/rf_sequential/0.75 cost_pct_of_fusion/rf_sequential/0.75 -->
 - The acceptance signal failed on held-out specimens at that cap. **4** of the **5** accepted regions exceeded the **5 pp** error tolerance. <!-- csv n_wrong/rf_sequential/0.75 n_accepted/rf_sequential/0.75 tolerance_pp -->
