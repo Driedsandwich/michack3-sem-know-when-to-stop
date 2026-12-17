@@ -5,7 +5,7 @@ Code: {{CODE_URL}} · Video: {{VIDEO_URL}}
 
 ## Abstract
 
-We estimate the eutectic carbide area fraction in high-chromium cast iron (HCCI) SEM images and decide, region by region, whether to accept, reacquire or abstain. A WEKA-style pixel random forest (RF) was evaluated three times, each time holding out one of the three specimens and training on the other two. Fusing high-dwell BSE and SE images cut the all-region mean absolute error (MAE) of the area fraction from 15.36 pp (RF on low-dwell BSE) to 5.76 percentage points (pp); the starter threshold scores 20.06 pp and the training mean 14.26 pp. A sequential policy allowed to reacquire up to 75% of the regions (budget 0.75) matched the 5.76 pp at about 67% of the imaging cost of fusing every region, partly by coincidence (Section 3). However, four of the five regions it accepted exceeded the 5 pp tolerance. Measurement improved substantially, but our uncertainty signal did not support reliable stopping.
+We estimate the eutectic carbide area fraction in high-chromium cast iron (HCCI) SEM images and decide, region by region, whether to accept, reacquire or abstain. A WEKA-style pixel random forest (RF) was evaluated three times, each time holding out one of the three specimens and training on the other two. Fusing high-dwell BSE and SE images cut the all-region mean absolute error (MAE) of the area fraction from 15.36 pp (RF on low-dwell BSE) to 5.76 percentage points (pp); the threshold from the organizers' starter code scores 20.06 pp and the training mean 14.26 pp. A sequential policy allowed to reacquire up to 75% of the regions (budget 0.75) matched the 5.76 pp at about 67% of the imaging cost of fusing every region, partly by coincidence (Section 3). However, four of the five regions it accepted exceeded the 5 pp tolerance. Measurement improved substantially, but our uncertainty signal did not support reliable stopping.
 
 ## 1. Problem
 
@@ -23,7 +23,7 @@ The measured quantity is the eutectic carbide area fraction of each region, judg
 
 ## 3. Results
 
-We first reproduced all ten result checks published with the starter. Averaging the three specimens equally over all 12 regions, RF on low BSE alone reached 15.36 pp, still worse than the training mean (14.26 pp); the starter low-BSE threshold reached 20.06 pp. RF on high BSE reached 8.54 pp and BSE+SE fusion 5.76 pp, with intersection-over-union of 0.598, 0.667 and 0.679 for low BSE, high BSE and fusion. Fusion improved 9 of 12 regions and worsened 3; on Q980_9h_AC it raised the error from 6.30 pp (low BSE) to 6.94 pp, above high BSE alone (5.79 pp).
+We first reproduced all ten result checks published with the starter. With MAE computed over all regions of each specimen and averaged over the three specimens, RF on low BSE alone reached 15.36 pp, still worse than the training mean (14.26 pp); the starter low-BSE threshold reached 20.06 pp. RF on high BSE reached 8.54 pp and BSE+SE fusion 5.76 pp, with intersection-over-union of 0.598, 0.667 and 0.679 for low BSE, high BSE and fusion. Fusion improved 9 of 12 regions and worsened 3; on Q980_9h_AC it raised the error from 6.30 pp (low BSE) to 6.94 pp, above high BSE alone (5.79 pp).
 
 At budget 0.75, the sequential policy reached the same 5.76 pp at the reported precision for 172.81 versus 256.69 million µs·px, about one third less proxy cost (Figure 2). The tie is partly coincidental. At 0.75, one AsCast region was left unfused and its low-BSE estimate happened to be closer (AsCast 4.33 vs 6.20 pp with fusion), offsetting two wrong low-BSE acceptances on Q980_0h_WC (6.46 vs 4.15 pp). At 1.00 the AsCast gain disappears and MAE rises to 6.53 pp. Against cost-matched random RF (same high-pair spend, random upgrade targets, seeds 0–19), the policy beat all 20 runs at budgets 0.25 and 0.75, but six runs beat its 7.96 pp at 0.50.
 
@@ -31,7 +31,7 @@ At budget 0.75, the sequential policy reached the same 5.76 pp at the reported p
 
 **Figure 2.** All-region MAE versus cumulative Replay cost. Blue line: RF sequential policy (labels are budgets); bars: cost-matched random RF (median, min–max); dashed: the starter's quality gate, which upgrades regions to high BSE in priority order.
 
-**Stopping failed.** At budget 0.75 the policy accepted 5 of 12 regions, and 4 were false acceptances: 80% of accepted regions and 33.3% of all regions (cost-matched random median 25.0%). Accepted-only MAE was 9.34 pp. In the AsCast and Q980_9h_AC folds, inner validation found no low-BSE threshold at all; in the Q980_0h_WC fold, both low-BSE acceptances were wrong. Zero false acceptances on the training side did not transfer to a new specimen, and raising the budget added acceptances that were mostly wrong (Figure 3).
+**Stopping failed.** At budget 0.75 the policy accepted 5 of 12 regions, and 4 were false acceptances: 80% of accepted regions and 33.3% of all regions; the cost-matched random runs had a median of 25.0% of all regions. Accepted-only MAE was 9.34 pp. In the AsCast and Q980_9h_AC folds, inner validation found no low-BSE threshold at all; in the Q980_0h_WC fold, both low-BSE acceptances were wrong. Zero false acceptances on the training side did not transfer to a new specimen, and raising the budget added acceptances that were mostly wrong (Figure 3).
 
 ![Figure 3](../figures/fig3_acceptance.png)
 
@@ -39,7 +39,7 @@ At budget 0.75, the sequential policy reached the same 5.76 pp at the reported p
 
 ## 4. Robustness and blind checks
 
-All settings were committed at 2026-12-15 18:34:35 UTC (commit 90be7e2), before any outer held-out result was viewed; every run checks the working configuration byte-for-byte against that commit, and the file is unchanged in the released revision. Replacing the held-out reference masks with random masks left predictions, decisions, acquisition order and cost CSVs byte-identical in all three folds, and binary masks matched at every pixel, so held-out labels cannot leak into decisions along the tested paths. Six added tests and the 22 starter tests pass; the full evaluation takes 8 min 37 s on four CPU cores.
+All settings were committed at 2026-12-15 18:34:35 UTC (commit 90be7e2), before any outer held-out result was viewed; every run checks the working configuration byte-for-byte against that commit, and the file is unchanged in the released revision. Replacing the held-out reference masks with random masks left predictions, decisions, acquisition order and cost CSVs byte-identical in all three folds, and the predicted binary masks matched at every pixel, so held-out labels cannot leak into decisions along the tested paths. Six added tests and the 22 starter tests pass; the full evaluation takes 8 min 37 s on four CPU cores.
 
 ## 5. Limitations and next steps
 
